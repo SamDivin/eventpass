@@ -1,0 +1,8 @@
+{
+  "name": "eventpass",
+  "version": "1.0.0",
+  "description": "Polyglot ISO C++20 + Web Crypto API + PostgreSQL Atomic Single-Use HMAC-SHA256 QR Event Gatekeeper (<200ms SLA)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:native": "make -C native all",
