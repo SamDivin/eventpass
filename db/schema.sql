@@ -47,3 +47,20 @@ CREATE TABLE IF NOT EXISTS gate_scan_audit_log (
 CREATE TABLE IF NOT EXISTS idempotency_ledger (
   idempotency_key TEXT PRIMARY KEY,
   request_hash TEXT NOT NULL,
+  status_code INTEGER NOT NULL,
+  response_json TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE OR REPLACE FUNCTION forbid_scan_audit_mutation()
+RETURNS TRIGGER AS $$
+BEGIN
+  RAISE EXCEPTION 'ERR_APPEND_ONLY_VIOLATION: gate_scan_audit_log rows are immutable.'
+    USING ERRCODE = 'P0001';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_immutable_gate_scan_audit ON gate_scan_audit_log;
+CREATE TRIGGER trg_immutable_gate_scan_audit
+  BEFORE UPDATE OR DELETE ON gate_scan_audit_log
+  FOR EACH ROW EXECUTE FUNCTION forbid_scan_audit_mutation();
