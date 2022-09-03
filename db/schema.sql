@@ -31,3 +31,19 @@ CREATE TABLE IF NOT EXISTS passes (
 CREATE TABLE IF NOT EXISTS gate_scan_audit_log (
   id TEXT PRIMARY KEY,
   pass_id TEXT,
+  gate_id TEXT NOT NULL CHECK (char_length(gate_id) BETWEEN 2 AND 40),
+  verdict TEXT NOT NULL CHECK (verdict IN (
+    'ACCEPTED_FIRST_SCAN',
+    'REJECTED_DUPLICATE_SCAN',
+    'REJECTED_FORGED_SIGNATURE',
+    'REJECTED_EXPIRED_TOKEN',
+    'REJECTED_REVOKED_PASS',
+    'REJECTED_UNKNOWN_PASS'
+  )),
+  latency_ms INTEGER NOT NULL CHECK (latency_ms >= 0),
+  scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS idempotency_ledger (
+  idempotency_key TEXT PRIMARY KEY,
+  request_hash TEXT NOT NULL,
