@@ -23,3 +23,16 @@ int main() {
     if (!std::getline(std::cin, line)) {
         std::cout << "{\"valid\":false,\"reason\":\"EMPTY_INPUT\"}\n";
         return 0;
+    }
+    while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
+        line.pop_back();
+    }
+
+    size_t tab = line.find('\t');
+    if (tab == std::string::npos || tab == 0u || tab + 1u >= line.size()) {
+        std::cout << "{\"valid\":false,\"reason\":\"INVALID_IPC_FRAME\"}\n";
+        return 0;
+    }
+
+    std::string_view secret(line.data(), tab);
+    std::string_view token(line.data() + tab + 1u, line.size() - tab - 1u);
