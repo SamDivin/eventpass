@@ -61,3 +61,66 @@ inline std::array<uint8_t, 32> sha256(std::span<const uint8_t> data) {
         uint32_t e = h[4], f = h[5], g = h[6], hh = h[7];
 
         for (size_t i = 0; i < 64u; ++i) {
+            uint32_t S1 = rotr32(e, 6u) ^ rotr32(e, 11u) ^ rotr32(e, 25u);
+            uint32_t ch = (e & f) ^ ((~e) & g);
+            uint32_t temp1 = hh + S1 + ch + SHA256_K[i] + w[i];
+            uint32_t S0 = rotr32(a, 2u) ^ rotr32(a, 13u) ^ rotr32(a, 22u);
+            uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
+            uint32_t temp2 = S0 + maj;
+
+            hh = g;
+            g = f;
+            f = e;
+            e = d + temp1;
+            d = c;
+            c = b;
+            b = a;
+            a = temp1 + temp2;
+        }
+
+        h[0] += a; h[1] += b; h[2] += c; h[3] += d;
+        h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+    }
+
+    std::array<uint8_t, 32> digest{};
+    for (size_t i = 0; i < 8u; ++i) {
+        digest[i * 4u]      = static_cast<uint8_t>((h[i] >> 24u) & 0xffu);
+        digest[i * 4u + 1u] = static_cast<uint8_t>((h[i] >> 16u) & 0xffu);
+        digest[i * 4u + 2u] = static_cast<uint8_t>((h[i] >> 8u) & 0xffu);
+        digest[i * 4u + 3u] = static_cast<uint8_t>(h[i] & 0xffu);
+    }
+    return digest;
+}
+
+inline std::array<uint8_t, 32> hmac_sha256(
+    std::span<const uint8_t> key,
+    std::span<const uint8_t> message
+) {
+    std::array<uint8_t, 64> key_block{};
+    if (key.size() > 64u) {
+        auto kh = sha256(key);
+        std::copy(kh.begin(), kh.end(), key_block.begin());
+    } else {
+        std::copy(key.begin(), key.end(), key_block.begin());
+    }
+
+    std::vector<uint8_t> inner;
+    inner.reserve(64u + message.size());
+    for (size_t i = 0; i < 64u; ++i) {
+        inner.push_back(static_cast<uint8_t>(key_block[i] ^ 0x36u));
+    }
+    inner.insert(inner.end(), message.begin(), message.end());
+    auto inner_hash = sha256(inner);
+
+    std::array<uint8_t, 96> outer{};
+    for (size_t i = 0; i < 64u; ++i) {
+        outer[i] = static_cast<uint8_t>(key_block[i] ^ 0x5cu);
+    }
+    std::copy(inner_hash.begin(), inner_hash.end(), outer.begin() + 64u);
+    return sha256(outer);
+}
+
+inline std::string base64url_encode(std::span<const uint8_t> bytes) {
+    static constexpr char ALPHABET[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    std::string out;
