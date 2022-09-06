@@ -23,3 +23,29 @@ int main() {
     if (!std::getline(std::cin, line)) {
         std::cout << "{\"valid\":false,\"reason\":\"EMPTY_INPUT\"}\n";
         return 0;
+    }
+    while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
+        line.pop_back();
+    }
+
+    size_t tab = line.find('\t');
+    if (tab == std::string::npos || tab == 0u || tab + 1u >= line.size()) {
+        std::cout << "{\"valid\":false,\"reason\":\"INVALID_IPC_FRAME\"}\n";
+        return 0;
+    }
+
+    std::string_view secret(line.data(), tab);
+    std::string_view token(line.data() + tab + 1u, line.size() - tab - 1u);
+
+    auto res = eventpass::verify_ep1_token(token, secret);
+    if (!res.valid) {
+        std::cout << "{\"valid\":false,\"engine\":\"iso-cpp20-hmac-sha256\",\"reason\":\""
+                  << res.reason << "\"}\n";
+        return 0;
+    }
+
+    std::cout << "{\"valid\":true,\"engine\":\"iso-cpp20-hmac-sha256\",\"payloadJson\":";
+    write_escaped_json_string(res.payload_json);
+    std::cout << "}\n";
+    return 0;
+}
