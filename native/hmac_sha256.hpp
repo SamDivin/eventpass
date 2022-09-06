@@ -124,3 +124,66 @@ inline std::string base64url_encode(std::span<const uint8_t> bytes) {
     static constexpr char ALPHABET[] =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     std::string out;
+    out.reserve(((bytes.size() + 2u) / 3u) * 4u);
+
+    size_t i = 0;
+    while (i + 3u <= bytes.size()) {
+        uint32_t triple = (static_cast<uint32_t>(bytes[i]) << 16u) |
+                          (static_cast<uint32_t>(bytes[i + 1u]) << 8u) |
+                          static_cast<uint32_t>(bytes[i + 2u]);
+        out.push_back(ALPHABET[(triple >> 18u) & 0x3fu]);
+        out.push_back(ALPHABET[(triple >> 12u) & 0x3fu]);
+        out.push_back(ALPHABET[(triple >> 6u) & 0x3fu]);
+        out.push_back(ALPHABET[triple & 0x3fu]);
+        i += 3u;
+    }
+
+    size_t rem = bytes.size() - i;
+    if (rem == 1u) {
+        uint32_t v = static_cast<uint32_t>(bytes[i]) << 16u;
+        out.push_back(ALPHABET[(v >> 18u) & 0x3fu]);
+        out.push_back(ALPHABET[(v >> 12u) & 0x3fu]);
+    } else if (rem == 2u) {
+        uint32_t v = (static_cast<uint32_t>(bytes[i]) << 16u) |
+                     (static_cast<uint32_t>(bytes[i + 1u]) << 8u);
+        out.push_back(ALPHABET[(v >> 18u) & 0x3fu]);
+        out.push_back(ALPHABET[(v >> 12u) & 0x3fu]);
+        out.push_back(ALPHABET[(v >> 6u) & 0x3fu]);
+    }
+    return out;
+}
+
+inline bool base64url_decode(std::string_view input, std::string &decoded_out) {
+    auto val_of = [](unsigned char c) -> int {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+        if (c >= '0' && c <= '9') return c - '0' + 52;
+        if (c == '-') return 62;
+        if (c == '_') return 63;
+        return -1;
+    };
+
+    if (input.empty() || (input.size() % 4u) == 1u) {
+        return false;
+    }
+
+    decoded_out.clear();
+    decoded_out.reserve((input.size() * 3u) / 4u);
+
+    uint32_t buf = 0;
+    int bits = 0;
+    for (char ch : input) {
+        int v = val_of(static_cast<unsigned char>(ch));
+        if (v < 0) {
+            return false;
+        }
+        buf = (buf << 6u) | static_cast<uint32_t>(v);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            decoded_out.push_back(static_cast<char>((buf >> bits) & 0xffu));
+        }
+    }
+    return true;
+}
+
