@@ -28,3 +28,18 @@ int main() {
         std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(key_str.data()), key_str.size()),
         std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(msg_str.data()), msg_str.size())
     );
+    assert(
+        to_hex(mac) ==
+        "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+    );
+
+    /* 3. Valid EP1 token round-trip vs forged payload bit-flip */
+    const std::string secret = "unit-test-secret-2022-09";
+    const std::string claims = "{\"passId\":\"pas_1\",\"tier\":\"VIP\"}";
+    const std::string payload_b64 = eventpass::base64url_encode(
+        std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(claims.data()), claims.size())
+    );
+    const std::string signing_in = "EP1." + payload_b64;
+    auto sig_bytes = eventpass::hmac_sha256(
+        std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(secret.data()), secret.size()),
+        std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(signing_in.data()), signing_in.size())
