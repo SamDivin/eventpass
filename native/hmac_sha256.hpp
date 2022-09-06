@@ -187,3 +187,66 @@ inline bool base64url_decode(std::string_view input, std::string &decoded_out) {
     return true;
 }
 
+inline bool constant_time_equals(std::string_view a, std::string_view b) noexcept {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    volatile uint8_t diff = 0;
+    for (size_t i = 0; i < a.size(); ++i) {
+        diff = static_cast<uint8_t>(
+            diff | (static_cast<uint8_t>(a[i]) ^ static_cast<uint8_t>(b[i]))
+        );
+    }
+    return diff == 0;
+}
+
+struct TokenVerifyResult {
+    bool valid;
+    std::string payload_json;
+    const char *reason;
+};
+
+inline TokenVerifyResult verify_ep1_token(std::string_view token, std::string_view secret) {
+    if (token.size() < 20u || token.size() > 4096u || !token.starts_with("EP1.")) {
+        return {false, "", "MALFORMED_TOKEN_PREFIX"};
+    }
+
+    size_t second_dot = token.find('.', 4u);
+    if (second_dot == std::string_view::npos || second_dot <= 4u || second_dot + 1u >= token.size()) {
+        return {false, "", "MALFORMED_TOKEN_SEGMENTS"};
+    }
+    if (token.find('.', second_dot + 1u) != std::string_view::npos) {
+        return {false, "", "EXTRA_TOKEN_SEGMENTS"};
+    }
+
+    std::string_view signing_input = token.substr(0u, second_dot); // "EP1.<payload_b64url>"
+    std::string_view payload_b64 = token.substr(4u, second_dot - 4u);
+    std::string_view provided_sig_b64 = token.substr(second_dot + 1u);
+
+    std::span<const uint8_t> key_bytes(
+        reinterpret_cast<const uint8_t *>(secret.data()),
+        secret.size()
+    );
+    std::span<const uint8_t> msg_bytes(
+        reinterpret_cast<const uint8_t *>(signing_input.data()),
+        signing_input.size()
+    );
+
+    auto mac = hmac_sha256(key_bytes, msg_bytes);
+    std::string expected_sig_b64 = base64url_encode(mac);
+
+    if (!constant_time_equals(provided_sig_b64, expected_sig_b64)) {
+        return {false, "", "FORGED_OR_MISMATCHED_HMAC"};
+    }
+
+    std::string decoded_json;
+    if (!base64url_decode(payload_b64, decoded_json)) {
+        return {false, "", "INVALID_BASE64URL_PAYLOAD"};
+    }
+
+    return {true, decoded_json, "OK"};
+}
+
+} // namespace eventpass
+
+#endif
