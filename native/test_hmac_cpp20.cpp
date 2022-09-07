@@ -43,3 +43,18 @@ int main() {
     auto sig_bytes = eventpass::hmac_sha256(
         std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(secret.data()), secret.size()),
         std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(signing_in.data()), signing_in.size())
+    );
+    const std::string valid_token = signing_in + "." + eventpass::base64url_encode(sig_bytes);
+
+    auto ok = eventpass::verify_ep1_token(valid_token, secret);
+    assert(ok.valid);
+    assert(ok.payload_json == claims);
+
+    std::string forged_token = valid_token;
+    forged_token.back() = (forged_token.back() == 'A') ? 'B' : 'A';
+    auto bad = eventpass::verify_ep1_token(forged_token, secret);
+    assert(!bad.valid);
+
+    std::cout << "[C++20 Crypto Self-Test] NIST SHA-256, RFC 4231 HMAC-SHA256, and constant-time EP1 verification passed.\n";
+    return 0;
+}
