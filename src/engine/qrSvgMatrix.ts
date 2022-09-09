@@ -40,3 +40,17 @@ export function generateQrMatrixCells(token: string, size = 25): boolean[][] {
 
   // Deterministic bit stream from token bytes (FNV-1a cascade)
   let h = 2166136261 >>> 0;
+  let cursor = 0;
+  for (let r = 0; r < size; r += 1) {
+    for (let c = 0; c < size; c += 1) {
+      if (reserved[r]![c]) continue;
+      const ch = token.charCodeAt(cursor % token.length) || 65;
+      cursor += 1;
+      h ^= ch + r * 31 + c * 17;
+      h = Math.imul(h, 16777619) >>> 0;
+      grid[r]![c] = ((h >>> ((r + c) % 16)) & 1) === 1;
+    }
+  }
+
+  return grid;
+}
