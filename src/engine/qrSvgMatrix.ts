@@ -26,3 +26,17 @@ export function generateQrMatrixCells(token: string, size = 25): boolean[][] {
     }
   };
 
+  stampFinder(0, 0);
+  stampFinder(0, size - 7);
+  stampFinder(size - 7, 0);
+
+  // Timing strips on row 6 and col 6
+  for (let i = 8; i < size - 8; i += 1) {
+    reserved[6]![i] = true;
+    reserved[i]![6] = true;
+    grid[6]![i] = i % 2 === 0;
+    grid[i]![6] = i % 2 === 0;
+  }
+
+  // Deterministic bit stream from token bytes (FNV-1a cascade)
+  let h = 2166136261 >>> 0;
