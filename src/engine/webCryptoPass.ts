@@ -26,3 +26,17 @@ export async function mintSignedEventPassToken(
 ): Promise<string> {
   const enc = new TextEncoder();
   const payloadJson = JSON.stringify(claims);
+  const payloadB64 = bytesToBase64Url(enc.encode(payloadJson));
+  const signingInput = `EP1.${payloadB64}`;
+
+  const cryptoKey = await globalThis.crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+
+  const sigBuf = await globalThis.crypto.subtle.sign(
+    'HMAC',
+    cryptoKey,
