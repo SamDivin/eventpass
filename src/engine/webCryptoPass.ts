@@ -40,3 +40,18 @@ export async function mintSignedEventPassToken(
   const sigBuf = await globalThis.crypto.subtle.sign(
     'HMAC',
     cryptoKey,
+    enc.encode(signingInput)
+  );
+
+  const sigB64 = bytesToBase64Url(new Uint8Array(sigBuf));
+  return `${signingInput}.${sigB64}`;
+}
+
+export async function sha256ShortHex(text: string): Promise<string> {
+  const enc = new TextEncoder();
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    enc.encode(text.trim().toLowerCase())
+  );
+  return Buffer.from(digest).toString('hex').slice(0, 16);
+}
