@@ -99,3 +99,104 @@ export async function createApp(options: {
     const id = `scn_${crypto.randomBytes(6).toString('hex')}`;
     await db.query(
       `INSERT INTO gate_scan_audit_log (id, pass_id, gate_id, verdict, latency_ms)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [id, passId, gateId, verdict, Math.max(0, Math.round(latencyMs))]
+    );
+  }
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({
+      status: 'ok',
+      service: 'eventpass',
+      polyglotRuntime: 'typescript+webcrypto+postgresql+iso-cpp20',
+    });
+  });
+
+  app.get('/api/state', async (_req: Request, res: Response) => {
+    const passesRes = await db.query<{
+      id: string;
+      attendee_name: string;
+      attendee_email: string;
+      tier: string;
+      status: string;
+      signed_token: string;
+      issued_at: string;
+      checked_in_at: string | null;
+      checked_in_gate: string | null;
+    }>(`
+      SELECT id, attendee_name, attendee_email, tier, status, signed_token,
+             issued_at::text,
+             CASE WHEN checked_in_at IS NOT NULL THEN to_char(checked_in_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') ELSE NULL END AS checked_in_at,
+             checked_in_gate
+      FROM passes
+      ORDER BY issued_at DESC, id ASC
+    `);
+
+    const auditRes = await db.query<{
+      id: string;
+      pass_id: string | null;
+      gate_id: string;
+      verdict: string;
+      latency_ms: number;
+      scanned_at: string;
+    }>(`
+      SELECT id, pass_id, gate_id, verdict, latency_ms,
+             to_char(scanned_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS scanned_at
+      FROM gate_scan_audit_log
+      ORDER BY scanned_at DESC, id DESC
+      LIMIT 30
+    `);
+
+    const rejectedRes = await db.query<{ cnt: string }>(
+      `SELECT COUNT(*)::text AS cnt FROM gate_scan_audit_log WHERE verdict <> 'ACCEPTED_FIRST_SCAN'`
+    );
+
+    const passes = passesRes.rows.map((p) => ({
+      passId: p.id,
+      attendeeName: p.attendee_name,
+      attendeeEmail: p.attendee_email,
+      tier: p.tier,
+      status: p.status,
+      signedToken: p.signed_token,
+      checkedInAt: p.checked_in_at,
+      checkedInGate: p.checked_in_gate,
+    }));
+
+    res.json({
+      summary: {
+        issuedCount: passes.length,
+        checkedInCount: passes.filter((p) => p.status === 'CHECKED_IN').length,
+        rejectedScansCount: Number(rejectedRes.rows[0]?.cnt ?? 0),
+      },
+      passes,
+      auditLog: auditRes.rows.map((a) => ({
+        id: a.id,
+        passId: a.pass_id,
+        gateId: a.gate_id,
+        verdict: a.verdict,
+        latencyMs: a.latency_ms,
+        scannedAt: a.scanned_at,
+      })),
+    });
+  });
+
+  app.post('/api/passes', async (req: Request, res: Response) => {
+    const correlationId = (req as Request & { correlationId: string }).correlationId;
+    const idemKey = req.header('Idempotency-Key')?.trim() ?? '';
+    if (!/^[a-zA-Z0-9_-]{16,128}$/.test(idemKey)) {
+      res.status(400).json({ error: 'MISSING_IDEMPOTENCY_KEY', correlationId });
+      return;
+    }
+
+    const parsed = RegisterAttendeeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'VALIDATION_FAILED',
+        issues: parsed.error.issues.map((i) => i.message),
+        correlationId,
+      });
+      return;
+    }
+
+    const reqHash = hashPayload(parsed.data);
+    const existing = await db.query<{ request_hash: string; response_json: string }>(
