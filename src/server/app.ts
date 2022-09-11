@@ -301,3 +301,105 @@ export async function createApp(options: {
     }
 
     // 2. Atomic single-use check-in serialized through gate lock + PostgreSQL conditional UPDATE
+    await withGateLock(async () => {
+      const checkInIso = new Date().toISOString();
+      const upd = await db.query<{
+        id: string;
+        attendee_name: string;
+        tier: string;
+      }>(
+        `UPDATE passes
+           SET status = 'CHECKED_IN',
+               checked_in_at = $2,
+               checked_in_gate = $3
+         WHERE id = $1 AND status = 'ISSUED'
+         RETURNING id, attendee_name, tier`,
+        [claims.passId, checkInIso, gateId]
+      );
+
+      if (upd.rows[0]) {
+        const latencyMs = Math.round(performance.now() - t0);
+        await recordAudit(claims.passId, gateId, 'ACCEPTED_FIRST_SCAN', latencyMs);
+        res.status(200).json({
+          verdict: 'ACCEPTED_FIRST_SCAN',
+          passId: upd.rows[0].id,
+          attendeeName: upd.rows[0].attendee_name,
+          tier: upd.rows[0].tier,
+          checkedInAt: checkInIso,
+          gateId,
+          verifierEngine: 'iso-cpp20-hmac-sha256',
+          latencyMs,
+          correlationId,
+        });
+        return;
+      }
+
+      // Pass was not in ISSUED state — inspect exact current state
+      const cur = await db.query<{
+        status: string;
+        attendee_name: string;
+        checked_in_at: string | null;
+        checked_in_gate: string | null;
+      }>(
+        `SELECT status, attendee_name,
+                CASE WHEN checked_in_at IS NOT NULL
+                  THEN to_char(checked_in_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                  ELSE NULL END AS checked_in_at,
+                checked_in_gate
+         FROM passes WHERE id = $1`,
+        [claims.passId]
+      );
+
+      const latencyMs = Math.round(performance.now() - t0);
+      const row = cur.rows[0];
+      if (!row) {
+        await recordAudit(null, gateId, 'REJECTED_UNKNOWN_PASS', latencyMs);
+        res.status(404).json({
+          verdict: 'REJECTED_UNKNOWN_PASS',
+          latencyMs,
+          correlationId,
+        });
+        return;
+      }
+
+      if (row.status === 'REVOKED') {
+        await recordAudit(claims.passId, gateId, 'REJECTED_REVOKED_PASS', latencyMs);
+        res.status(403).json({
+          verdict: 'REJECTED_REVOKED_PASS',
+          passId: claims.passId,
+          latencyMs,
+          correlationId,
+        });
+        return;
+      }
+
+      await recordAudit(claims.passId, gateId, 'REJECTED_DUPLICATE_SCAN', latencyMs);
+      res.status(409).json({
+        verdict: 'REJECTED_DUPLICATE_SCAN',
+        passId: claims.passId,
+        attendeeName: row.attendee_name,
+        firstCheckedInAt: row.checked_in_at,
+        firstCheckedInGate: row.checked_in_gate,
+        latencyMs,
+        correlationId,
+      });
+    });
+  });
+
+  const publicDir = path.resolve(__dirname, '../../public');
+  app.use(express.static(publicDir));
+
+  app.use(
+    (err: Error & { status?: number; type?: string }, req: Request, res: Response, _next: NextFunction) => {
+      const correlationId =
+        (req as Request & { correlationId?: string }).correlationId ?? 'corr_unknown';
+      if (err.type === 'entity.too.large' || err.status === 413) {
+        res.status(413).json({ error: 'PAYLOAD_TOO_LARGE', correlationId });
+        return;
+      }
+      res.status(400).json({ error: 'MALFORMED_REQUEST', correlationId });
+    }
+  );
+
+  return { app, db };
+}
