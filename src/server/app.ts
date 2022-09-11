@@ -200,3 +200,104 @@ export async function createApp(options: {
 
     const reqHash = hashPayload(parsed.data);
     const existing = await db.query<{ request_hash: string; response_json: string }>(
+      `SELECT request_hash, response_json FROM idempotency_ledger WHERE idempotency_key = $1`,
+      [idemKey]
+    );
+    if (existing.rows[0]) {
+      if (existing.rows[0].request_hash !== reqHash) {
+        res.status(422).json({ error: 'IDEMPOTENCY_KEY_PAYLOAD_MISMATCH', correlationId });
+        return;
+      }
+      const cached = JSON.parse(existing.rows[0].response_json) as Record<string, unknown>;
+      res.status(200).json({ ...cached, replayed: true });
+      return;
+    }
+
+    const passId = `pas_${crypto.randomBytes(6).toString('hex')}`;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const holderHash = await sha256ShortHex(parsed.data.attendeeEmail);
+    const signedToken = await mintSignedEventPassToken(
+      {
+        passId,
+        eventId: parsed.data.eventId,
+        tier: parsed.data.tier,
+        holderHash,
+        keyId: ACTIVE_KEY_ID,
+        iat: nowSec,
+        exp: nowSec + 365 * 86_400,
+      },
+      signingSecret
+    );
+
+    await db.query(
+      `INSERT INTO passes (id, event_id, attendee_name, attendee_email, tier, key_id, signed_token)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        passId,
+        parsed.data.eventId,
+        parsed.data.attendeeName,
+        parsed.data.attendeeEmail,
+        parsed.data.tier,
+        ACTIVE_KEY_ID,
+        signedToken,
+      ]
+    );
+
+    const body = {
+      passId,
+      attendeeName: parsed.data.attendeeName,
+      tier: parsed.data.tier,
+      signedToken,
+      correlationId,
+    };
+
+    await db.query(
+      `INSERT INTO idempotency_ledger (idempotency_key, request_hash, status_code, response_json)
+       VALUES ($1, $2, 201, $3)`,
+      [idemKey, reqHash, JSON.stringify(body)]
+    );
+
+    res.status(201).json(body);
+  });
+
+  app.post('/api/gates/scan', async (req: Request, res: Response) => {
+    const t0 = performance.now();
+    const correlationId = (req as Request & { correlationId: string }).correlationId;
+    const parsed = GateScanSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'VALIDATION_FAILED', correlationId });
+      return;
+    }
+
+    const { signedToken, gateId } = parsed.data;
+
+    // 1. Cryptographic constant-time verification in compiled ISO C++20 binary
+    const verifyOut = await verifyTokenViaCpp20(signedToken, signingSecret);
+    if (!verifyOut.valid || !verifyOut.claims) {
+      const latencyMs = Math.round(performance.now() - t0);
+      await recordAudit(null, gateId, 'REJECTED_FORGED_SIGNATURE', latencyMs);
+      res.status(401).json({
+        verdict: 'REJECTED_FORGED_SIGNATURE',
+        reason: verifyOut.reason,
+        verifierEngine: 'iso-cpp20-hmac-sha256',
+        latencyMs,
+        correlationId,
+      });
+      return;
+    }
+
+    const claims = verifyOut.claims;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (claims.exp < nowSec) {
+      const latencyMs = Math.round(performance.now() - t0);
+      await recordAudit(claims.passId, gateId, 'REJECTED_EXPIRED_TOKEN', latencyMs);
+      res.status(401).json({
+        verdict: 'REJECTED_EXPIRED_TOKEN',
+        passId: claims.passId,
+        latencyMs,
+        correlationId,
+      });
+      return;
+    }
+
+    // 2. Atomic single-use check-in serialized through gate lock + PostgreSQL conditional UPDATE
