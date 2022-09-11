@@ -21,3 +21,27 @@ export const GateScanSchema = z
   })
   .strict();
 
+export const EVENTPASS_I18N: Record<
+  Locale,
+  {
+    title: string;
+    subtitle: string;
+    kpiIssued: string;
+    kpiCheckedIn: string;
+    kpiRejected: string;
+    scannerHeading: string;
+    scanBtn: string;
+    tamperBtn: string;
+    cameraBtn: (active: boolean) => string;
+    registerHeading: string;
+    mintBtn: string;
+    passesHeading: string;
+    loadToScannerBtn: string;
+    auditHeading: string;
+  }
+> = {
+  en: {
+    title: 'EventPass · C++20 & WebCrypto Single-Use QR Gatekeeper',
+    subtitle:
+      'W3C Web Crypto HMAC-SHA256 pass minting, compiled ISO C++20 constant-time gate verifier, and <200ms atomic PostgreSQL duplicate-scan defense.',
+    kpiIssued: 'Total Passes Minted',
