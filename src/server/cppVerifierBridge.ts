@@ -22,3 +22,28 @@ export interface Cpp20VerifyOutcome {
   readonly claims?: PassTokenClaims;
 }
 
+export function verifyTokenViaCpp20(
+  signedToken: string,
+  secret: string,
+  timeoutMs = 1_500
+): Promise<Cpp20VerifyOutcome> {
+  ensureCpp20VerifierCompiled();
+
+  if (/[\t\r\n]/.test(signedToken) || /[\t\r\n]/.test(secret)) {
+    return Promise.resolve({ valid: false, reason: 'ILLEGAL_CONTROL_CHARS' });
+  }
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(VERIFIER_BIN, [], {
+      shell: false,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    let stdout = '';
+    let settled = false;
+
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        child.kill('SIGKILL');
+        reject(new Error('ERR_CPP20_VERIFIER_TIMEOUT'));
