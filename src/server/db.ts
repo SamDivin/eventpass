@@ -73,3 +73,29 @@ export async function createEventPassDb(
           tier: a.tier,
           holderHash,
           keyId: ACTIVE_KEY_ID,
+          iat: nowSec,
+          exp: expSec,
+        },
+        signingSecret
+      );
+
+      await db.query(
+        `INSERT INTO passes (id, event_id, attendee_name, attendee_email, tier, key_id, signed_token)
+         VALUES ($1, 'evt_kigali_js_2022', $2, $3, $4, $5, $6)`,
+        [a.id, a.name, a.email, a.tier, ACTIVE_KEY_ID, token]
+      );
+
+      if (a.preCheckedIn) {
+        const preIso = '2022-09-19T08:45:12.000Z';
+        await db.query(
+          `UPDATE passes
+             SET status = 'CHECKED_IN', checked_in_at = $1, checked_in_gate = 'GATE-NORRSKEN-B'
+           WHERE id = $2`,
+          [preIso, a.id]
+        );
+      }
+    }
+  }
+
+  return db;
+}
