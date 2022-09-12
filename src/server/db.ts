@@ -48,3 +48,28 @@ export async function createEventPassDb(
         tier: 'VIP',
         preCheckedIn: false,
       },
+      {
+        id: 'pas_jp_02',
+        name: 'Jean-Paul Habimana',
+        email: 'jp.habimana@distributed.rw',
+        tier: 'SPEAKER',
+        preCheckedIn: false,
+      },
+      {
+        id: 'pas_chantal_03',
+        name: 'Chantal Mukamana',
+        email: 'chantal.m@community.rw',
+        tier: 'GENERAL',
+        preCheckedIn: true,
+      },
+    ];
+
+    for (const a of sampleAttendees) {
+      const holderHash = await sha256ShortHex(a.email);
+      const token = await mintSignedEventPassToken(
+        {
+          passId: a.id,
+          eventId: 'evt_kigali_js_2022',
+          tier: a.tier,
+          holderHash,
+          keyId: ACTIVE_KEY_ID,
