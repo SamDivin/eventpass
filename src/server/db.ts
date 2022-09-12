@@ -1,0 +1,25 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+import { mintSignedEventPassToken, sha256ShortHex } from '../engine/webCryptoPass.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export const DEFAULT_SIGNING_SECRET =
+  process.env.EVENTPASS_HMAC_SECRET ?? 'ep-kigali-summit-2022-09-hmac-secret-key-v1';
+export const ACTIVE_KEY_ID = 'kid_2022_09_primary';
+
+export async function createEventPassDb(
+  signingSecret = DEFAULT_SIGNING_SECRET,
+  seed = true
+): Promise<PGlite> {
+  const db = new PGlite();
+  const ddl = fs.readFileSync(path.resolve(__dirname, '../../db/schema.sql'), 'utf8');
+  await db.exec(ddl);
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expSec = nowSec + 365 * 86_400;
+
+  await db.query(
+    `INSERT INTO events (id, slug, title, venue, capacity, starts_at, expires_at)
