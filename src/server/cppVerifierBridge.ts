@@ -72,3 +72,28 @@ export function verifyTokenViaCpp20(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (code !== 0) {
+        resolve({ valid: false, reason: `CPP20_EXIT_${code}` });
+        return;
+      }
+      try {
+        const parsed = JSON.parse(stdout) as {
+          valid: boolean;
+          reason?: string;
+          payloadJson?: string;
+        };
+        if (!parsed.valid || !parsed.payloadJson) {
+          resolve({ valid: false, reason: parsed.reason ?? 'INVALID_SIGNATURE' });
+          return;
+        }
+        const claims = JSON.parse(parsed.payloadJson) as PassTokenClaims;
+        resolve({ valid: true, reason: 'OK', claims });
+      } catch {
+        resolve({ valid: false, reason: 'MALFORMED_CLAIMS_JSON' });
+      }
+    });
+
+    child.stdin.write(`${secret}\t${signedToken}\n`);
+    child.stdin.end();
+  });
+}
