@@ -23,3 +23,28 @@ export async function createEventPassDb(
 
   await db.query(
     `INSERT INTO events (id, slug, title, venue, capacity, starts_at, expires_at)
+     VALUES ($1, $2, $3, $4, $5, NOW(), NOW() + INTERVAL '365 days')`,
+    [
+      'evt_kigali_js_2022',
+      'kigali-engineering-summit-2022',
+      'Kigali Systems & Web Engineering Summit 2022',
+      'Norrsken House Kigali · Main Auditorium',
+      250,
+    ]
+  );
+
+  if (seed) {
+    const sampleAttendees: Array<{
+      id: string;
+      name: string;
+      email: string;
+      tier: 'VIP' | 'SPEAKER' | 'GENERAL';
+      preCheckedIn: boolean;
+    }> = [
+      {
+        id: 'pas_aline_01',
+        name: 'Aline Uwase',
+        email: 'aline.uwase@kigalitech.rw',
+        tier: 'VIP',
+        preCheckedIn: false,
+      },
