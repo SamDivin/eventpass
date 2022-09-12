@@ -47,3 +47,28 @@ export function verifyTokenViaCpp20(
         settled = true;
         child.kill('SIGKILL');
         reject(new Error('ERR_CPP20_VERIFIER_TIMEOUT'));
+      }
+    }, timeoutMs);
+
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdout += chunk.toString('utf8');
+      if (stdout.length > 32_768 && !settled) {
+        settled = true;
+        clearTimeout(timer);
+        child.kill('SIGKILL');
+        reject(new Error('ERR_CPP20_STDOUT_OVERFLOW'));
+      }
+    });
+
+    child.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    });
+
+    child.on('close', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
