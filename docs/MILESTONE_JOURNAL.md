@@ -9,3 +9,4 @@
 | 40 | 2022-09-09 20:46 | Merge feature branch: harden PL/pgSQL immutability trigger error codes |
 | 47 | 2022-09-11 14:17 | Merge feature branch: add Kinyarwanda (RW), English (EN), and French (FR) copy |
 | 54 | 2022-09-11 20:12 | Merge feature branch: document trust boundaries and payload caps |
+| 63 | 2022-09-13 10:00 | Merge feature branch: enforce SHA-256 request hash replay & 422 mismatch check |
