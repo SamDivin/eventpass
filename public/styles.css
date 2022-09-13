@@ -1,0 +1,20 @@
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --border: #cbd5e1;
+  --ink: #0f172a;
+  --muted: #475569;
+  --violet: #5b21b6;
+  --emerald: #047857;
+  --danger: #b91c1c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+.ep-shell { max-width: 1100px; margin: 0 auto; padding: 1rem 0.85rem 3rem; }
+.ep-topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.ep-pill { background: #ede9fe; color: var(--violet); font-size: 0.74rem; font-weight: 800; padding: 0.25rem 0.65rem; border-radius: 999px; }
+.ep-locales { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+.ep-locales button { min-height: 36px; min-width: 40px; border: none; background: transparent; font-weight: 700; cursor: pointer; }
+.ep-locales button.active { background: var(--violet); color: #fff; }
+h1 { font-size: clamp(1.25rem, 3.5vw, 1.7rem); margin: 0.45rem 0 0.2rem; overflow-wrap: anywhere; }
+h2 { font-size: 1rem; margin: 0 0 0.7rem; }
