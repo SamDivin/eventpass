@@ -11,3 +11,4 @@
 | 54 | 2022-09-11 20:12 | Merge feature branch: document trust boundaries and payload caps |
 | 63 | 2022-09-13 10:00 | Merge feature branch: enforce SHA-256 request hash replay & 422 mismatch check |
 | 69 | 2022-09-13 21:05 | Merge feature branch: add deterministic boundary and invariant unit assertions |
+| 74 | 2022-09-14 19:43 | Merge feature branch: define strict Zod validation rules and boundary constraints |
