@@ -18,3 +18,23 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 .ep-locales button.active { background: var(--violet); color: #fff; }
 h1 { font-size: clamp(1.25rem, 3.5vw, 1.7rem); margin: 0.45rem 0 0.2rem; overflow-wrap: anywhere; }
 h2 { font-size: 1rem; margin: 0 0 0.7rem; }
+.ep-mt-lg { margin-top: 1.25rem; }
+.ep-sub { margin: 0 0 0.9rem; color: var(--muted); font-size: 0.88rem; }
+
+.ep-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 0.9rem; }
+.ep-kpi { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; }
+.ep-kpi span { display: block; font-size: 0.78rem; color: var(--muted); }
+.ep-kpi strong { font-size: 1.3rem; }
+.ep-kpi.ok strong { color: var(--emerald); }
+.ep-kpi.warn strong { color: var(--danger); }
+
+.ep-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 840px) { .ep-grid { grid-template-columns: 1.45fr 1fr; } }
+.ep-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+
+.ep-scan-controls, .ep-form { display: flex; flex-direction: column; gap: 0.6rem; }
+label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; font-weight: 700; }
+input, select, textarea { padding: 0.45rem 0.65rem; border: 1px solid #94a3b8; border-radius: 8px; font-size: 0.88rem; width: 100%; font-family: inherit; }
+textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; }
+
+.ep-btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
