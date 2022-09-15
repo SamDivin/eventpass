@@ -58,3 +58,24 @@ textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-siz
   margin-top: 0.8rem;
   padding: 0.8rem 0.95rem;
   border-radius: 10px;
+  font-size: 0.84rem;
+}
+.ep-verdict-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; margin-bottom: 0.25rem; }
+.status-200 { background: #dcfce7; border: 2px solid var(--emerald); color: #14532d; }
+.status-409 { background: #fef3c7; border: 2px solid #d97706; color: #78350f; }
+.status-401, .status-403, .status-404 { background: #fee2e2; border: 2px solid var(--danger); color: #7f1d1d; }
+
+.ep-pass-list { display: flex; flex-direction: column; gap: 0.65rem; }
+.ep-pass-card { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; }
+.ep-qr-svg { border: 1px solid var(--border); border-radius: 6px; flex-shrink: 0; }
+.ep-pass-info { flex: 1; min-width: 190px; }
+.ep-pass-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.ep-tier { font-size: 0.7rem; font-weight: 800; background: #e0e7ff; color: #3730a3; padding: 0.1rem 0.45rem; border-radius: 4px; }
+.ep-status { font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 999px; }
+.st-issued { background: #dbeafe; color: #1e40af; }
+.st-checked_in { background: #dcfce7; color: #166534; }
+.ep-meta { font-size: 0.76rem; color: var(--muted); margin-top: 0.2rem; overflow-wrap: anywhere; }
+
+.ep-audit-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.ep-audit-row { display: flex; justify-content: space-between; gap: 0.4rem; padding: 0.4rem 0.55rem; border: 1px solid var(--border); border-radius: 7px; font-size: 0.76rem; }
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
