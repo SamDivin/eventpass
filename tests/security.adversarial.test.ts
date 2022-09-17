@@ -24,3 +24,29 @@ describe('EventPass Adversarial Cryptographic Forgery, Expiry & Idempotency Suit
       },
       'attacker-guessed-wrong-secret'
     );
+
+    const t0 = performance.now();
+    const forgedScan = await request(app).post('/api/gates/scan').send({
+      signedToken: attackerForged,
+      gateId: 'GATE-SEC-01',
+    });
+    const elapsedMs = performance.now() - t0;
+
+    expect(forgedScan.status).toBe(401);
+    expect(forgedScan.body.verdict).toBe('REJECTED_FORGED_SIGNATURE');
+    expect(forgedScan.body.verifierEngine).toBe('iso-cpp20-hmac-sha256');
+    expect(elapsedMs).toBeLessThan(200);
+
+    // Expired pass signed with real secret MUST also be rejected with 401 REJECTED_EXPIRED_TOKEN
+    const expiredPass = await mintSignedEventPassToken(
+      {
+        passId: 'pas_aline_01',
+        eventId: 'evt_kigali_js_2022',
+        tier: 'VIP',
+        holderHash: 'deadbeef12345678',
+        keyId: 'kid_2022_09_primary',
+        iat: 1600000000,
+        exp: 1600003600,
+      },
+      'real-organizer-hmac-key-2022-09'
+    );
