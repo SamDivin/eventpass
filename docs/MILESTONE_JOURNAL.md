@@ -14,3 +14,4 @@
 | 74 | 2022-09-14 19:43 | Merge feature branch: define strict Zod validation rules and boundary constraints |
 | 83 | 2022-09-16 21:23 | Merge feature branch: add Kinyarwanda (RW), English (EN), and French (FR) copy |
 | 89 | 2022-09-17 11:00 | Merge feature branch: record architecture trade-offs and failure-mode mitigations |
+| 96 | 2022-09-17 15:34 | Merge feature branch: tighten integer overflow and edge-case guards |
