@@ -55,3 +55,22 @@ describe('EventPass Atomic Single-Use Check-In, <200ms SLA & Audit Immutability'
     expect(singleReplay.body.firstCheckedInGate).toBe(winnerGate);
     expect(elapsedMs).toBeLessThan(200);
     expect(singleReplay.body.latencyMs).toBeLessThan(200);
+  });
+
+  it('prevents UPDATE and DELETE on gate_scan_audit_log via PostgreSQL trigger', async () => {
+    const { app, db } = await createApp({ seed: true });
+
+    await request(app).post('/api/gates/scan').send({
+      signedToken: 'EP1.forgedPayload.forgedMacSignature123456',
+      gateId: 'GATE-AUDIT-TEST',
+    });
+
+    await expect(
+      db.query(`UPDATE gate_scan_audit_log SET verdict = 'ACCEPTED_FIRST_SCAN'`)
+    ).rejects.toThrow(/ERR_APPEND_ONLY_VIOLATION/);
+
+    await expect(db.query(`DELETE FROM gate_scan_audit_log`)).rejects.toThrow(
+      /ERR_APPEND_ONLY_VIOLATION/
+    );
+  });
+});
