@@ -309,3 +309,107 @@ export function App(): React.ReactElement {
                   ✓ Admitted <strong>{scanResult.attendeeName}</strong> at{' '}
                   <code>{scanResult.checkedInAt}</code>
                 </div>
+              )}
+              {scanResult.verdict === 'REJECTED_DUPLICATE_SCAN' && (
+                <div>
+                  ⛔ Pass for <strong>{scanResult.attendeeName}</strong> was ALREADY scanned at{' '}
+                  <code>{scanResult.firstCheckedInAt}</code> ({scanResult.firstCheckedInGate}).
+                </div>
+              )}
+              {scanResult.verdict === 'REJECTED_FORGED_SIGNATURE' && (
+                <div>
+                  ⛔ Cryptographic HMAC-SHA256 verification failed ({scanResult.reason}). Entry denied.
+                </div>
+              )}
+            </div>
+          )}
+
+          <h2 className="ep-mt-lg">{t.passesHeading}</h2>
+          <div className="ep-pass-list">
+            {passes.map((p) => (
+              <article key={p.passId} className="ep-pass-card">
+                <QrSvg token={p.signedToken} />
+                <div className="ep-pass-info">
+                  <div className="ep-pass-head">
+                    <strong>{p.attendeeName}</strong>
+                    <span className="ep-tier">{p.tier}</span>
+                    <span className={`ep-status st-${p.status.toLowerCase()}`}>{p.status}</span>
+                  </div>
+                  <div className="ep-meta">
+                    <code>{p.passId}</code> · {p.attendeeEmail}
+                  </div>
+                  {p.checkedInAt && (
+                    <div className="ep-meta">
+                      Checked in: <code>{p.checkedInAt}</code> ({p.checkedInGate})
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="ep-btn-sm"
+                    onClick={() => {
+                      setScannerToken(p.signedToken);
+                      void executeGateScan(p.signedToken);
+                    }}
+                  >
+                    {t.loadToScannerBtn}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <div className="ep-side">
+          <section className="ep-card">
+            <h2>{t.registerHeading}</h2>
+            <form onSubmit={(e) => void handleMintPass(e)} className="ep-form">
+              <label>
+                Full Name
+                <input value={regName} onChange={(e) => setRegName(e.target.value)} required />
+              </label>
+              <label>
+                Email
+                <input
+                  type="email"
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Pass Tier
+                <select
+                  value={regTier}
+                  onChange={(e) => setRegTier(e.target.value as (typeof PASS_TIERS)[number])}
+                >
+                  {PASS_TIERS.map((tr) => (
+                    <option key={tr} value={tr}>
+                      {tr}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="ep-btn-pri">
+                {t.mintBtn}
+              </button>
+            </form>
+          </section>
+
+          <section className="ep-card">
+            <h2>{t.auditHeading}</h2>
+            <div className="ep-audit-list">
+              {auditLog.slice(0, 12).map((a) => (
+                <div key={a.id} className="ep-audit-row">
+                  <span>
+                    <code>{a.verdict}</code> · {a.gateId}
+                  </span>
+                  <strong>{a.latencyMs}ms</strong>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

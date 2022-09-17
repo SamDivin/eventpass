@@ -13,3 +13,4 @@
 | 69 | 2022-09-13 21:05 | Merge feature branch: add deterministic boundary and invariant unit assertions |
 | 74 | 2022-09-14 19:43 | Merge feature branch: define strict Zod validation rules and boundary constraints |
 | 83 | 2022-09-16 21:23 | Merge feature branch: add Kinyarwanda (RW), English (EN), and French (FR) copy |
+| 89 | 2022-09-17 11:00 | Merge feature branch: record architecture trade-offs and failure-mode mitigations |
