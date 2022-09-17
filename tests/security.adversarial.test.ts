@@ -50,3 +50,29 @@ describe('EventPass Adversarial Cryptographic Forgery, Expiry & Idempotency Suit
       },
       'real-organizer-hmac-key-2022-09'
     );
+
+    const expRes = await request(app).post('/api/gates/scan').send({
+      signedToken: expiredPass,
+      gateId: 'GATE-SEC-01',
+    });
+    expect(expRes.status).toBe(401);
+    expect(expRes.body.verdict).toBe('REJECTED_EXPIRED_TOKEN');
+  });
+
+  it('enforces Idempotency-Key SHA-256 payload locks on registration and rejects prototype pollution', async () => {
+    const { app } = await createApp({ seed: true });
+
+    const key = 'ep-reg-idem-key-0009';
+    const r1 = await request(app)
+      .post('/api/passes')
+      .set('Idempotency-Key', key)
+      .send({
+        attendeeName: 'Diane Ingabire',
+        attendeeEmail: 'diane.i@tech.rw',
+        tier: 'SPEAKER',
+      });
+    expect(r1.status).toBe(201);
+
+    const r2 = await request(app)
+      .post('/api/passes')
+      .set('Idempotency-Key', key)
