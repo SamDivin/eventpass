@@ -1,0 +1,26 @@
+import { performance } from 'node:perf_hooks';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { mintSignedEventPassToken } from '../src/engine/webCryptoPass.js';
+import { createApp } from '../src/server/app.js';
+
+describe('EventPass Adversarial Cryptographic Forgery, Expiry & Idempotency Suite', () => {
+  it('rejects tampered VIP privilege escalation and wrong-key forged QR tokens in <200ms via C++20 HMAC verifier', async () => {
+    const { app } = await createApp({
+      seed: true,
+      signingSecret: 'real-organizer-hmac-key-2022-09',
+    });
+
+    // Attacker mints QR token signed with wrong secret
+    const attackerForged = await mintSignedEventPassToken(
+      {
+        passId: 'pas_aline_01',
+        eventId: 'evt_kigali_js_2022',
+        tier: 'VIP',
+        holderHash: 'deadbeef12345678',
+        keyId: 'kid_attacker',
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+      'attacker-guessed-wrong-secret'
+    );
