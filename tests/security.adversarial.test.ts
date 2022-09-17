@@ -76,3 +76,29 @@ describe('EventPass Adversarial Cryptographic Forgery, Expiry & Idempotency Suit
     const r2 = await request(app)
       .post('/api/passes')
       .set('Idempotency-Key', key)
+      .send({
+        attendeeName: 'Diane Ingabire',
+        attendeeEmail: 'diane.i@tech.rw',
+        tier: 'SPEAKER',
+      });
+    expect(r2.status).toBe(200);
+    expect(r2.body.replayed).toBe(true);
+    expect(r2.body.signedToken).toBe(r1.body.signedToken);
+
+    const mismatch = await request(app)
+      .post('/api/passes')
+      .set('Idempotency-Key', key)
+      .send({
+        attendeeName: 'Diane Ingabire',
+        attendeeEmail: 'diane.i@tech.rw',
+        tier: 'VIP',
+      });
+    expect(mismatch.status).toBe(422);
+
+    const polluted = await request(app)
+      .post('/api/gates/scan')
+      .set('Content-Type', 'application/json')
+      .send('{"signedToken":"EP1.abc.def","__proto__":{"admin":true}}');
+    expect(polluted.status).toBe(400);
+  });
+});
