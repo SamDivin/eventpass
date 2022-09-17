@@ -17,3 +17,22 @@ describe('EventPass Atomic Single-Use Check-In, <200ms SLA & Audit Immutability'
         tier: 'VIP',
       });
     expect(mintRes.status).toBe(201);
+    const signedToken = mintRes.body.signedToken as string;
+
+    // Fire 10 simultaneous gate scans across Gates A..J
+    const raceResults = await Promise.all(
+      Array.from({ length: 10 }, (_, idx) =>
+        request(app)
+          .post('/api/gates/scan')
+          .send({
+            signedToken,
+            gateId: `GATE-LANE-${idx + 1}`,
+          })
+      )
+    );
+
+    const accepted = raceResults.filter((r) => r.status === 200);
+    const duplicates = raceResults.filter((r) => r.status === 409);
+
+    expect(accepted).toHaveLength(1);
+    expect(duplicates).toHaveLength(9);
