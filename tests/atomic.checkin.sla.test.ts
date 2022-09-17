@@ -36,3 +36,22 @@ describe('EventPass Atomic Single-Use Check-In, <200ms SLA & Audit Immutability'
 
     expect(accepted).toHaveLength(1);
     expect(duplicates).toHaveLength(9);
+
+    const winnerIso = accepted[0]!.body.checkedInAt as string;
+    const winnerGate = accepted[0]!.body.gateId as string;
+    expect(winnerIso).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    // Verify single-scan SLA < 200ms on duplicate check with exact original timestamp
+    const t0 = performance.now();
+    const singleReplay = await request(app).post('/api/gates/scan').send({
+      signedToken,
+      gateId: 'GATE-NORRSKEN-MAIN',
+    });
+    const elapsedMs = performance.now() - t0;
+
+    expect(singleReplay.status).toBe(409);
+    expect(singleReplay.body.verdict).toBe('REJECTED_DUPLICATE_SCAN');
+    expect(singleReplay.body.firstCheckedInAt.slice(0, 19)).toBe(winnerIso.slice(0, 19));
+    expect(singleReplay.body.firstCheckedInGate).toBe(winnerGate);
+    expect(elapsedMs).toBeLessThan(200);
+    expect(singleReplay.body.latencyMs).toBeLessThan(200);
