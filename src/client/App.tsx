@@ -205,3 +205,107 @@ export function App(): React.ReactElement {
     }
   }
 
+  function stopCamera(): void {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  }
+
+  return (
+    <div className="ep-shell">
+      <header className="ep-header">
+        <div className="ep-topbar">
+          <span className="ep-pill">
+            Month 09 · Sep 2022 · Polyglot ISO C++20 + WebCrypto + PostgreSQL CAS
+          </span>
+          <div className="ep-locales" role="group" aria-label="Language">
+            {LOCALES.map((loc) => (
+              <button
+                key={loc}
+                type="button"
+                className={locale === loc ? 'active' : ''}
+                onClick={() => setLocale(loc)}
+              >
+                {loc.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+        <h1>{t.title}</h1>
+        <p className="ep-sub">{t.subtitle}</p>
+      </header>
+
+      <section className="ep-kpis">
+        <div className="ep-kpi">
+          <span>{t.kpiIssued}</span>
+          <strong>{summary.issuedCount}</strong>
+        </div>
+        <div className="ep-kpi ok">
+          <span>{t.kpiCheckedIn}</span>
+          <strong>{summary.checkedInCount}</strong>
+        </div>
+        <div className="ep-kpi warn">
+          <span>{t.kpiRejected}</span>
+          <strong>{summary.rejectedScansCount}</strong>
+        </div>
+      </section>
+
+      <div className="ep-grid">
+        <section className="ep-card">
+          <h2>{t.scannerHeading}</h2>
+          <div className="ep-scan-controls">
+            <label>
+              Active Entrance Gate
+              <select value={gateId} onChange={(e) => setGateId(e.target.value)}>
+                <option value="GATE-NORRSKEN-A">GATE-NORRSKEN-A (Main Entrance)</option>
+                <option value="GATE-NORRSKEN-B">GATE-NORRSKEN-B (Courtyard)</option>
+                <option value="GATE-VIP-SPEAKERS">GATE-VIP-SPEAKERS</option>
+              </select>
+            </label>
+            <label>
+              Signed QR Payload (`EP1.&lt;claims&gt;.&lt;hmac_sha256&gt;`)
+              <textarea
+                rows={3}
+                value={scannerToken}
+                onChange={(e) => setScannerToken(e.target.value)}
+              />
+            </label>
+            <div className="ep-btn-row">
+              <button
+                type="button"
+                className="ep-btn-pri"
+                onClick={() => void executeGateScan(scannerToken)}
+              >
+                {t.scanBtn}
+              </button>
+              <button type="button" className="ep-btn-danger" onClick={handleTamperAndScan}>
+                {t.tamperBtn}
+              </button>
+              <button type="button" className="ep-btn-sec" onClick={() => void toggleCamera()}>
+                {t.cameraBtn(cameraActive)}
+              </button>
+            </div>
+          </div>
+
+          {cameraActive && <video ref={videoRef} className="ep-video" muted playsInline />}
+          {cameraNote && <p className="ep-cam-note">{cameraNote}</p>}
+
+          {scanResult && (
+            <div
+              className={`ep-verdict-box status-${scanResult.httpStatus}`}
+              role="status"
+              aria-live="polite"
+            >
+              <div className="ep-verdict-title">
+                <strong>{scanResult.verdict}</strong>
+                <span>
+                  {scanResult.latencyMs}ms (SLA &lt;200ms · C++20 Constant-Time Verifier)
+                </span>
+              </div>
+              {scanResult.verdict === 'ACCEPTED_FIRST_SCAN' && (
+                <div>
+                  ✓ Admitted <strong>{scanResult.attendeeName}</strong> at{' '}
+                  <code>{scanResult.checkedInAt}</code>
+                </div>
