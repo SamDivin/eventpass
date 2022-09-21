@@ -12,3 +12,10 @@ Paper check-in lists and unverified PDF tickets create long entrance bottlenecks
 ## 2. Quick Start & Polyglot Verification
 
 ```bash
+npm install
+npm run build     # Compiles ISO C++20 HMAC-SHA256 verifier + bundles React UI
+npm run typecheck
+npm test          # Runs NIST/RFC-4231 C++20 test vectors + 10-way concurrent race & <200ms SLA tests
+npm start         # Listens on http://0.0.0.0:4009
+```
+
