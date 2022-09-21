@@ -19,3 +19,11 @@ npm test          # Runs NIST/RFC-4231 C++20 test vectors + 10-way concurrent ra
 npm start         # Listens on http://0.0.0.0:4009
 ```
 
+### Run C++20 & Security Race Proofs Directly
+```bash
+make -C native test
+npx vitest run tests/atomic.checkin.sla.test.ts tests/security.adversarial.test.ts
+```
+
+## 3. Known Trade-Offs
+- **Symmetric HMAC-SHA256 vs Asymmetric Ed25519 Offline Gate Keys**: Month 09 uses symmetric HMAC-SHA256 verified against the authoritative gate API (`<200ms`); untrusted offline third-party scanners in 2024–2025 upgrade to asymmetric Ed25519 public-key verification (`ConsentPassport`).
