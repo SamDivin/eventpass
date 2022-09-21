@@ -5,3 +5,10 @@
 > **Core Invariants**: `<200ms` Forgery & Replay Rejection SLA · RFC-4231 HMAC-SHA256 Constant-Time C++20 Gate Verifier · Race-Free Atomic `UPDATE ... WHERE status = 'ISSUED' RETURNING ...` · Exact Original Check-In Timestamp on Duplicate Scans
 
 ## 1. Societal Problem Solved
+Paper check-in lists and unverified PDF tickets create long entrance bottlenecks and allow screenshot-sharing duplicate entries at community workshops and tech summits.
+
+**EventPass** mints compact `EP1` HMAC-SHA256 QR passes via the W3C Web Crypto API, validates every scan in constant time inside a compiled **ISO C++20 cryptographic binary**, and marks single-use check-ins atomically in PostgreSQL.
+
+## 2. Quick Start & Polyglot Verification
+
+```bash
