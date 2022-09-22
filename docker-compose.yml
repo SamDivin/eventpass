@@ -1,2 +1,5 @@
 services:
   eventpass:
+    build: .
+    ports:
+      - "4009:4009"
