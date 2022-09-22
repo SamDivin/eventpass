@@ -3,3 +3,5 @@ services:
     build: .
     ports:
       - "4009:4009"
+    environment:
+      NODE_ENV: production
