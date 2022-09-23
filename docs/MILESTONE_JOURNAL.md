@@ -17,3 +17,4 @@
 | 96 | 2022-09-17 15:34 | Merge feature branch: tighten integer overflow and edge-case guards |
 | 102 | 2022-09-17 21:41 | Merge feature branch: build responsive component hierarchy and status badges |
 | 110 | 2022-09-22 10:14 | Merge feature branch: define strict Zod validation rules and boundary constraints |
+| 117 | 2022-09-23 21:07 | Merge feature branch: enforce SHA-256 request hash replay & 422 mismatch check |
