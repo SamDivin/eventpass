@@ -21,3 +21,4 @@
 | 124 | 2022-09-27 09:19 | Merge feature branch: attack prototype pollution, XSS vectors, and replay abuse |
 | 127 | 2022-09-27 10:39 | chore(scaffold): initialize module layout and strict compiler flags |
 | 128 | 2022-09-27 10:58 | feat(schema): define strict Zod validation rules and boundary constraints |
+| 129 | 2022-09-27 13:51 | feat(db): implement append-only ledger DDL and index constraints |
