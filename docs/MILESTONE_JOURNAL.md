@@ -22,3 +22,4 @@
 | 127 | 2022-09-27 10:39 | chore(scaffold): initialize module layout and strict compiler flags |
 | 128 | 2022-09-27 10:58 | feat(schema): define strict Zod validation rules and boundary constraints |
 | 129 | 2022-09-27 13:51 | feat(db): implement append-only ledger DDL and index constraints |
+| 130 | 2022-09-27 14:30 | feat(triggers): harden PL/pgSQL immutability trigger error codes |
