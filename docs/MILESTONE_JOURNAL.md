@@ -20,3 +20,4 @@
 | 117 | 2022-09-23 21:07 | Merge feature branch: enforce SHA-256 request hash replay & 422 mismatch check |
 | 124 | 2022-09-27 09:19 | Merge feature branch: attack prototype pollution, XSS vectors, and replay abuse |
 | 127 | 2022-09-27 10:39 | chore(scaffold): initialize module layout and strict compiler flags |
+| 128 | 2022-09-27 10:58 | feat(schema): define strict Zod validation rules and boundary constraints |
