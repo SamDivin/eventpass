@@ -28,3 +28,4 @@
 | 133 | 2022-09-27 15:42 | Merge feature branch: optimize hot-path memory layout and batch throughput |
 | 134 | 2022-09-28 19:35 | feat(api): wire Express route handlers with correlation IDs |
 | 135 | 2022-09-28 20:28 | feat(idempotency): enforce SHA-256 request hash replay & 422 mismatch check |
+| 136 | 2022-09-28 21:25 | fix(validation): strip unknown payload fields and cap JSON body at 16KB |
